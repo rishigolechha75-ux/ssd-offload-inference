@@ -1,7 +1,7 @@
 import pytest
 
 from ssdinfer.cache import (BeladyPolicy, LRUPolicy, PinPolicy, cyclic_next_use, make_policy,
-                            simulate_cyclic)
+                            simulate_cyclic, spread_blocks)
 
 
 def test_lru_gets_zero_hits_on_a_cycle_larger_than_the_cache():
@@ -65,3 +65,16 @@ def test_unknown_policy_and_negative_capacity():
         make_policy("mru", 1, 4)
     with pytest.raises(ValueError):
         LRUPolicy(-1)
+
+
+@pytest.mark.parametrize("c", [1, 7, 18, 30])
+def test_spread_has_the_same_hit_rate_as_pin(c):
+    assert simulate_cyclic("spread", c, 36, 8) == pytest.approx(simulate_cyclic("pin", c, 36, 8))
+
+
+def test_spread_blocks():
+    assert spread_blocks(0, 10) == set()
+    assert spread_blocks(4, 36) == {0, 9, 18, 27}
+    assert spread_blocks(36, 36) == set(range(36))
+    assert spread_blocks(50, 36) == set(range(36))
+    assert len(spread_blocks(35, 36)) == 35

@@ -21,7 +21,7 @@ def test_logits_match_transformers(tiny_hf, tiny_dirs, ids):
     assert torch.allclose(got, ref, atol=1e-4, rtol=1e-4)
 
 
-@pytest.mark.parametrize("cache,policy,depth", list(itertools.product([0, 2, 6], ["pin", "lru", "belady"], [0, 1, 3])))
+@pytest.mark.parametrize("cache,policy,depth", list(itertools.product([0, 2, 6], ["pin", "spread", "lru", "belady"], [0, 1, 3])))
 def test_greedy_matches_transformers_for_every_config(tiny_hf, tiny_dirs, ids, cache, policy, depth):
     _, model = tiny_hf
     ref = hf_greedy(model, ids, 8)
@@ -114,3 +114,10 @@ def test_single_token_prompt(tiny_hf, tiny_dirs):
     with OffloadEngine(tiny_dirs["float32"], cache_blocks=1, prefetch_depth=1) as eng:
         got, _ = eng.generate(ids, 4)
     assert torch.equal(got, hf_greedy(model, ids, 4))
+
+
+def test_spread_caches_evenly_spaced_blocks(tiny_dirs, ids):
+    with OffloadEngine(tiny_dirs["float32"], cache_blocks=3, policy="spread", prefetch_depth=1) as eng:
+        _, t = eng.generate(ids, 4)
+        assert sorted(eng._cached) == [0, 2, 4]
+    assert t["decode_hits"] == 3 * 3

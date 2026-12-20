@@ -7,6 +7,9 @@ Because the future is known, we can do better:
 
 * ``pin``    - keep the first C blocks forever and stream the rest. For a cyclic
   scan this achieves the optimal hit rate C / N.
+* ``spread`` - also a fixed set of C blocks (same optimal hit rate), but evenly
+  spaced through the model. Hit rate is identical; latency is not, because the
+  prefetcher always has an uncached block coming up to read (see engine.py).
 * ``belady`` - Belady's MIN: on a miss with a full cache, evict the block whose
   next use is farthest in the future (or skip caching the new one if *it* is
   the farthest). Optimal for any known sequence; included as the reference.
@@ -19,7 +22,7 @@ from __future__ import annotations
 from collections import OrderedDict
 from typing import Callable, Optional
 
-POLICIES = ("lru", "pin", "belady")
+POLICIES = ("lru", "pin", "spread", "belady")
 
 
 class CachePolicy:
@@ -80,20 +83,30 @@ class LRUPolicy(CachePolicy):
 
 
 class PinPolicy(CachePolicy):
-    """Admit until full, never evict."""
+    """Admit until full, never evict. With ``allowed`` set, only those keys are admitted."""
 
-    def __init__(self, capacity: int):
+    def __init__(self, capacity: int, allowed: Optional[set] = None):
         super().__init__(capacity)
         self._set: set[int] = set()
+        self.allowed = allowed
 
     def contains(self, key):
         return key in self._set
 
     def admit(self, key):
-        if len(self._set) < self.capacity:
+        if len(self._set) < self.capacity and (self.allowed is None or key in self.allowed):
             self._set.add(key)
             return True, None
         return False, None
+
+
+def spread_blocks(capacity: int, n_blocks: int) -> set[int]:
+    """``capacity`` block indices spaced as evenly as possible over ``range(n_blocks)``."""
+    if capacity <= 0:
+        return set()
+    if capacity >= n_blocks:
+        return set(range(n_blocks))
+    return {int(i * n_blocks / capacity) for i in range(capacity)}
 
 
 class BeladyPolicy(CachePolicy):
@@ -150,6 +163,8 @@ def make_policy(name: str, capacity: int, n_blocks: int) -> CachePolicy:
         return LRUPolicy(capacity)
     if name == "pin":
         return PinPolicy(capacity)
+    if name == "spread":
+        return PinPolicy(capacity, spread_blocks(capacity, n_blocks))
     if name == "belady":
         return BeladyPolicy(capacity, cyclic_next_use(n_blocks))
     raise ValueError(f"unknown policy {name!r}; choose from {POLICIES}")
