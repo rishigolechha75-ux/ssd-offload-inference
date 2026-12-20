@@ -77,11 +77,13 @@ def evict_from_page_cache(path: str) -> None:
     """Drop the file's pages from the OS page cache (no root needed).
 
     macOS: msync(MS_INVALIDATE) on a read-only mapping (the approach vmtouch uses).
-    Linux: posix_fadvise(POSIX_FADV_DONTNEED).
+    Linux: fsync, then posix_fadvise(POSIX_FADV_DONTNEED) (dirty pages are not dropped,
+    so a freshly written file must be flushed first). tmpfs cannot evict at all.
     """
     if hasattr(os, "posix_fadvise"):
         fd = os.open(path, os.O_RDONLY)
         try:
+            os.fsync(fd)
             os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)
         finally:
             os.close(fd)

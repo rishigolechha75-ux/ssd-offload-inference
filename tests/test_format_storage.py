@@ -75,15 +75,21 @@ def test_measure_bandwidth_runs(tmp_path):
 
 
 def test_eviction_empties_page_cache_and_uncached_reads_do_not_refill(tmp_path):
+    import sys
+
     from ssdinfer.storage import evict_from_page_cache, page_cache_fraction
 
     p = tmp_path / "big.bin"
     p.write_bytes(np.random.default_rng(2).integers(0, 255, size=8 << 20, dtype=np.uint8).tobytes())
     p.read_bytes()  # a normal read caches the file
     evict_from_page_cache(str(p))
-    assert page_cache_fraction(str(p)) < 0.05
+    before = page_cache_fraction(str(p))
+    if sys.platform != "darwin" and before > 0.5:
+        pytest.skip("this filesystem cannot evict pages (for example tmpfs)")
+    assert before < 0.05
     with DiskReader(str(p), bypass_cache=True) as r:
         r.read_into(0, np.empty(8 << 20, dtype=np.uint8))
+    # macOS: F_NOCACHE never adds pages; Linux: the reader drops them after each read
     assert page_cache_fraction(str(p)) < 0.05
 
 
