@@ -21,7 +21,14 @@ def peak_rss_bytes() -> int:
 
 
 def run(cfg: dict) -> dict:
+    from pathlib import Path
+
     from .engine import OffloadEngine
+    from .storage import evict_from_page_cache, page_cache_fraction
+
+    weights = str(Path(cfg["model_dir"]) / "weights.bin")
+    evict_from_page_cache(weights)
+    cached_before = page_cache_fraction(weights)
 
     torch.manual_seed(cfg.get("seed", 0))
     batch, prompt_len, new = cfg.get("batch", 1), cfg.get("prompt_len", 64), cfg.get("new_tokens", 17)
@@ -44,6 +51,8 @@ def run(cfg: dict) -> dict:
         timing["block_bytes"] = eng.block_bytes
         timing["memory_plan"] = eng.memory_bytes()
         timing["n_layer"] = eng.n
+    timing["page_cache_fraction_before"] = cached_before
+    timing["page_cache_fraction_after"] = page_cache_fraction(weights)
     timing["peak_rss_bytes"] = peak_rss_bytes()
     timing["tokens"] = tokens.tolist()
     timing["config"] = cfg

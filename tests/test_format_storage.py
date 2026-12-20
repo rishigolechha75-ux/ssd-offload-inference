@@ -72,3 +72,24 @@ def test_measure_bandwidth_runs(tmp_path):
     p.write_bytes(b"\0" * (1 << 20))
     out = measure_bandwidth(str(p), 1 << 18, passes=1)
     assert len(out["gbps_per_pass"]) == 1 and out["gbps_per_pass"][0] > 0
+
+
+def test_eviction_empties_page_cache_and_uncached_reads_do_not_refill(tmp_path):
+    from ssdinfer.storage import evict_from_page_cache, page_cache_fraction
+
+    p = tmp_path / "big.bin"
+    p.write_bytes(np.random.default_rng(2).integers(0, 255, size=8 << 20, dtype=np.uint8).tobytes())
+    p.read_bytes()  # a normal read caches the file
+    evict_from_page_cache(str(p))
+    assert page_cache_fraction(str(p)) < 0.05
+    with DiskReader(str(p), bypass_cache=True) as r:
+        r.read_into(0, np.empty(8 << 20, dtype=np.uint8))
+    assert page_cache_fraction(str(p)) < 0.05
+
+
+def test_page_cache_fraction_of_empty_file(tmp_path):
+    from ssdinfer.storage import page_cache_fraction
+
+    p = tmp_path / "empty.bin"
+    p.write_bytes(b"")
+    assert page_cache_fraction(str(p)) == 0.0

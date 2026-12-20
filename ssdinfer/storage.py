@@ -8,17 +8,90 @@ be a memcpy. To measure real SSD streaming we bypass the cache:
 * Linux: ``posix_fadvise(..., POSIX_FADV_DONTNEED)`` after each read drops the
   pages we just read (best effort; O_DIRECT would need aligned user buffers).
 
+Important macOS detail: F_NOCACHE stops *new* pages entering the cache, but
+reads are still served from pages that are already cached (for example right
+after the file was written). :func:`evict_from_page_cache` drops them first and
+:func:`page_cache_fraction` checks, via ``mincore``, how much of the file is
+cached, so every benchmark can prove it read from the device.
+
 An optional bandwidth cap emulates slower disks (SATA SSD, network volumes).
 """
 from __future__ import annotations
 
+import ctypes
+import ctypes.util
+import mmap
 import os
 import sys
 import threading
 import time
 
+import numpy as np
+
 F_NOCACHE = 48  # from <sys/fcntl.h> on Darwin; not exported by Python's fcntl module
 CHUNK = 8 << 20
+
+
+_libc = ctypes.CDLL(ctypes.util.find_library("c"), use_errno=True)
+_libc.mincore.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_char_p]
+_libc.msync.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_int]
+MS_INVALIDATE = 0x2  # same value on Darwin and Linux
+
+
+def _with_mapping(path: str, fn):
+    size = os.path.getsize(path)
+    if size == 0:
+        return fn(0, 0)
+    fd = os.open(path, os.O_RDONLY)
+    try:
+        mm = mmap.mmap(fd, 0, prot=mmap.PROT_READ)
+        try:
+            view = np.frombuffer(mm, dtype=np.uint8)
+            try:
+                return fn(view.ctypes.data, size)
+            finally:
+                del view
+        finally:
+            mm.close()
+    finally:
+        os.close(fd)
+
+
+def page_cache_fraction(path: str) -> float:
+    """Fraction of the file's pages currently held in the OS page cache (via mincore)."""
+    page = os.sysconf("SC_PAGE_SIZE")
+
+    def f(addr, size):
+        if size == 0:
+            return 0.0
+        n = (size + page - 1) // page
+        vec = ctypes.create_string_buffer(n)
+        if _libc.mincore(ctypes.c_void_p(addr), ctypes.c_size_t(size), vec) != 0:
+            raise OSError(ctypes.get_errno(), "mincore failed")
+        return sum(b & 1 for b in vec.raw) / n
+
+    return _with_mapping(path, f)
+
+
+def evict_from_page_cache(path: str) -> None:
+    """Drop the file's pages from the OS page cache (no root needed).
+
+    macOS: msync(MS_INVALIDATE) on a read-only mapping (the approach vmtouch uses).
+    Linux: posix_fadvise(POSIX_FADV_DONTNEED).
+    """
+    if hasattr(os, "posix_fadvise"):
+        fd = os.open(path, os.O_RDONLY)
+        try:
+            os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)
+        finally:
+            os.close(fd)
+        return
+
+    def f(addr, size):
+        if size and _libc.msync(ctypes.c_void_p(addr), ctypes.c_size_t(size), MS_INVALIDATE) != 0:
+            raise OSError(ctypes.get_errno(), "msync failed")
+
+    _with_mapping(path, f)
 
 
 class DiskReader:
@@ -93,10 +166,13 @@ class DiskReader:
 
 
 def measure_bandwidth(path: str, region_bytes: int, passes: int = 2, bypass_cache: bool = True) -> dict:
-    """Sequentially read the file in ``region_bytes`` pieces and report GB/s per pass."""
-    import numpy as np
+    """Sequentially read the file in ``region_bytes`` pieces and report GB/s per pass.
 
+    The page cache is emptied first, so pass 1 of the ``bypass_cache=False`` run is a
+    cold read and later passes show the cached (memory-copy) rate.
+    """
     out = []
+    evict_from_page_cache(path)
     with DiskReader(path, bypass_cache=bypass_cache) as r:
         buf = np.empty(region_bytes, dtype=np.uint8)
         for _ in range(passes):
