@@ -25,3 +25,24 @@ def test_disk_bench(tiny_dirs, capsys):
     main(["disk-bench", "--model", str(tiny_dirs["float32"]), "--passes", "1"])
     out = json.loads(capsys.readouterr().out)
     assert out["uncached"]["gbps_per_pass"][0] > 0
+
+
+def test_generate_accepts_every_policy(tiny_hf, tiny_dirs, capsys, monkeypatch):
+    import ssdinfer.__main__ as cli
+    from ssdinfer.cache import POLICIES
+
+    class Tok:
+        def __call__(self, text):
+            return {"input_ids": [3, 1, 4, 1, 5]}
+
+        def decode(self, ids):
+            return " " + " ".join(str(int(i)) for i in ids)
+
+    monkeypatch.setattr("transformers.AutoTokenizer.from_pretrained", lambda *a, **k: Tok())
+    monkeypatch.setattr(cli, "_resolve_hf", lambda name: name)
+    outs = set()
+    for pol in POLICIES:
+        main(["generate", "--model", str(tiny_dirs["float32"]), "--tokenizer", "x", "--prompt", "p",
+              "--policy", pol, "--cache-blocks", "3", "--max-new-tokens", "4"])
+        outs.add(capsys.readouterr().out)
+    assert len(outs) == 1

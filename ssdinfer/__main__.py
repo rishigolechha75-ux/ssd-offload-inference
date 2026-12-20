@@ -80,6 +80,8 @@ def cmd_simulate(a):
 
 
 def main(argv=None):
+    from .cache import POLICIES
+
     ap = argparse.ArgumentParser(prog="ssdinfer", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
 
@@ -95,7 +97,7 @@ def main(argv=None):
     p.add_argument("--prompt", required=True)
     p.add_argument("--max-new-tokens", type=int, default=32)
     p.add_argument("--cache-blocks", type=int, default=0)
-    p.add_argument("--policy", default="pin", choices=["pin", "belady", "lru"])
+    p.add_argument("--policy", default="spread", choices=list(POLICIES))
     p.add_argument("--prefetch", type=int, default=2)
     p.add_argument("--bandwidth-gbps", type=float, default=None, help="emulate a slower disk")
     p.add_argument("--os-cache", action="store_true", help="allow the OS page cache (not a real SSD measurement)")

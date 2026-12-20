@@ -74,7 +74,7 @@ checks that no buffer is ever lost or double-used.
 | `ssdinfer/__main__.py` | CLI: `convert`, `generate`, `disk-bench`, `plan`, `simulate`. |
 | `scripts/run_benchmarks.py` | The whole evaluation: parity, disk bandwidth, grid, policies, batch scaling, slow disk, perplexity, charts. |
 | `scripts/render_tables.py` | Prints the README tables from `reports/results.json` so the README cannot drift from the data. |
-| `tests/` | 89 tests: format round-trips, reader correctness, eviction, cache policies, exact greedy parity with transformers for 36 engine configurations (3 cache sizes x 4 policies x 3 prefetch depths), slot conservation, byte accounting, bandwidth cap, both cost models, CLI. They use a tiny random GPT-2 so CI needs no downloads. |
+| `tests/` | 90 tests: format round-trips, reader correctness, eviction, cache policies, exact greedy parity with transformers for 36 engine configurations (3 cache sizes x 4 policies x 3 prefetch depths), slot conservation, byte accounting, bandwidth cap, both cost models, CLI. They use a tiny random GPT-2 so CI needs no downloads. |
 
 ## 4. Key design decisions and trade-offs
 
