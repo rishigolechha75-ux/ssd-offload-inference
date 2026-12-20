@@ -1,0 +1,92 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (287644 > 1024). Running this sequence through the model will result in indexing errors
+00:23:27 parity
+W1221 00:23:29.391000 5172 .venv/lib/python3.11/site-packages/torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+Loading weights:   0%|          | 0/436 [00:00<?, ?it/s]Loading weights: 100%|██████████| 436/436 [00:00<00:00, 11273.76it/s]
+00:23:51 {'prompts': 4, 'new_tokens': 32, 'max_abs_logit_diff': 0.0, 'greedy_tokens_equal': 128, 'greedy_tokens_total': 128, 'sequences_identical': 4}
+00:23:51 disk bandwidth
+00:23:53 {'uncached': {'cache_mode': 'F_NOCACHE', 'region_bytes': 78725120, 'gbps_per_pass': [6.686806844642367, 6.741085600007502, 6.743885319602613]}, 'os_cache': {'cache_mode': 'os-cache', 'region_bytes': 78725120, 'gbps_per_pass': [6.5751681095744505, 16.462684506489886, 16.18655375875247]}, 'model_gbps': 6.741085600007502}
+00:24:11 pass 1 float32 0 0 529.0 ms
+00:24:25 pass 1 float32 0 2 423.7 ms
+00:24:40 pass 1 float32 9 0 425.7 ms
+00:24:51 pass 1 float32 9 2 319.6 ms
+00:25:03 pass 1 float32 18 0 308.1 ms
+00:25:11 pass 1 float32 18 2 216.1 ms
+00:25:18 pass 1 float32 27 0 167.8 ms
+00:25:24 pass 1 float32 27 2 120.5 ms
+00:25:27 pass 1 float32 36 0 46.9 ms
+00:25:31 pass 1 float32 36 2 48.8 ms
+00:25:38 pass 1 int8 0 0 194.3 ms
+00:25:43 pass 1 int8 0 2 117.9 ms
+00:25:50 pass 1 int8 9 0 171.4 ms
+00:25:55 pass 1 int8 9 2 107.1 ms
+00:26:01 pass 1 int8 18 0 140.6 ms
+00:26:06 pass 1 int8 18 2 98.2 ms
+00:26:11 pass 1 int8 27 0 114.0 ms
+00:26:15 pass 1 int8 27 2 89.5 ms
+00:26:19 pass 1 int8 36 0 82.8 ms
+00:26:23 pass 1 int8 36 2 82.1 ms
+00:26:27 pass 2 int8 36 2 84.0 ms
+00:26:31 pass 2 int8 36 0 80.6 ms
+00:26:35 pass 2 int8 27 2 87.5 ms
+00:26:40 pass 2 int8 27 0 110.2 ms
+00:26:45 pass 2 int8 18 2 94.7 ms
+00:26:50 pass 2 int8 18 0 139.4 ms
+00:26:55 pass 2 int8 9 2 104.6 ms
+00:27:01 pass 2 int8 9 0 163.4 ms
+00:27:06 pass 2 int8 0 2 117.1 ms
+00:27:14 pass 2 int8 0 0 197.4 ms
+00:27:17 pass 2 float32 36 2 41.2 ms
+00:27:20 pass 2 float32 36 0 41.4 ms
+00:27:26 pass 2 float32 27 2 115.8 ms
+00:27:33 pass 2 float32 27 0 165.4 ms
+00:27:41 pass 2 float32 18 2 212.4 ms
+00:27:52 pass 2 float32 18 0 302.2 ms
+00:28:03 pass 2 float32 9 2 321.8 ms
+00:28:17 pass 2 float32 9 0 402.7 ms
+00:28:31 pass 2 float32 0 2 423.9 ms
+00:28:50 pass 2 float32 0 0 526.7 ms
+00:28:50 placement
+00:29:02 float32 9 pin 318.4 model 315.3
+00:29:13 float32 9 spread 321.1 model 315.3
+00:29:21 float32 18 pin 219.3 model 210.6
+00:29:29 float32 18 spread 216.5 model 210.2
+00:29:35 float32 27 pin 123.2 model 116.7
+00:29:40 float32 27 spread 106.9 model 105.1
+00:29:44 int8 9 pin 105.1 model 96.0
+00:29:48 int8 9 spread 91.1 model 81.4
+00:29:53 int8 18 pin 94.6 model 89.9
+00:29:57 int8 18 spread 90.1 model 81.4
+00:30:01 int8 27 pin 88.3 model 83.8
+00:30:05 int8 27 spread 82.9 model 81.4
+00:30:05 prefetch depth
+00:30:10 depth 1 pin 108.9 model 98.9
+00:30:14 depth 1 spread 102.0 model 93.5
+00:30:19 depth 2 pin 105.6 model 96.0
+00:30:23 depth 2 spread 90.7 model 81.4
+00:30:28 depth 4 pin 98.6 model 90.1
+00:30:32 depth 4 spread 90.9 model 81.4
+00:30:36 depth 8 pin 86.8 model 81.4
+00:30:40 depth 8 spread 90.9 model 81.4
+00:30:40 policies
+00:30:49 pin 219.8
+00:30:57 spread 216.5
+00:31:05 belady 217.3
+00:31:19 lru 421.8
+00:31:19 batch scaling
+00:31:34 stream 1 2.19 tok/s
+00:31:38 resident 1 24.33 tok/s
+00:31:52 stream 4 9.47 tok/s
+00:31:58 resident 4 35.22 tok/s
+00:32:14 stream 16 37.91 tok/s
+00:32:22 resident 16 140.1 tok/s
+00:32:47 stream 64 151.4 tok/s
+00:33:08 resident 64 310.81 tok/s
+00:33:08 emulated slow disk
+00:33:38 slow float32 0 3193.4
+00:34:06 slow float32 2 2962.0
+00:34:17 slow int8 0 1021.3
+00:34:26 slow int8 2 831.9
+00:34:26 perplexity
+00:35:06 {'float32': {'windows': 16, 'window': 1024, 'tokens_scored': 16368, 'ppl': 20.071401233185135}, 'int8': {'windows': 16, 'window': 1024, 'tokens_scored': 16368, 'ppl': 20.090999498307646}}
+00:35:07 done
