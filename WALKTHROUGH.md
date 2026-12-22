@@ -1,7 +1,6 @@
-# Walkthrough
+# How it works
 
-This document is for learning the project well enough to explain every design
-choice. Measured numbers live in `README.md` and `reports/results.json`; this
+Longer design notes. Measured numbers live in `README.md` and `reports/results.json`; this
 file explains what they mean.
 
 ## 1. The problem
@@ -173,7 +172,7 @@ batching (see the `paged-inference-engine` project for that side).
 8. **Perplexity.** WikiText-2 test perplexity for fp32 and int8 storage, to put
    a quality price on the 4x I/O saving.
 
-## 6. Likely interview questions
+## 6. Questions that come up
 
 1. **Why is decoding with streamed weights I/O bound at batch 1?**
    Each token needs every weight once. At batch 1 the compute per byte of
